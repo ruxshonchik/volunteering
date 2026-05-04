@@ -2,16 +2,19 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.parsers import MultiPartParser, FormParser
+from drf_spectacular.utils import extend_schema
+from drf_spectacular.openapi import OpenApiTypes
+import drf_spectacular.openapi as openapi_module
 
 from .imagekit import rasm_yuklash, imagekit_mavjudmi
 
 
+@extend_schema(
+    tags=["Profil"],
+    summary="Rasm yuklash (ImageKit)",
+    description="file — rasm fayli, folder — 'profiles' yoki 'requests'",
+)
 class RasmYuklashView(APIView):
-    """
-    POST /api/users/upload/
-    Multipart: file=<rasm_fayli>
-    Qaytaradi: { "url": "https://ik.imagekit.io/..." }
-    """
     permission_classes = [IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser]
 

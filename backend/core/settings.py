@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     'django_filters',
     'cloudinary',
     'cloudinary_storage',
+    'drf_spectacular',
 
     'apps.users',
     'apps.requests_app',
@@ -123,6 +124,7 @@ REST_FRAMEWORK = {
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 20,
     'EXCEPTION_HANDLER': 'core.exceptions.custom_exception_handler',
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
 # JWT settings
@@ -146,3 +148,18 @@ CORS_ALLOW_CREDENTIALS = True
 
 # Rate limiting
 DATA_UPLOAD_MAX_MEMORY_SIZE = 5242880  # 5MB
+
+# Swagger / drf-spectacular
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'VolunteerCare API',
+    'DESCRIPTION': 'Keksa yoshdagilarga ko\'ngilli yordam ko\'rsatish platformasi',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+    'COMPONENT_SPLIT_REQUEST': True,
+    'SECURITY': [{'BearerAuth': []}],
+    'SWAGGER_UI_SETTINGS': {
+        'persistAuthorization': True,
+        'displayRequestDuration': True,
+        'filter': True,
+    },
+}

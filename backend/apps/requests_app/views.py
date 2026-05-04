@@ -3,13 +3,13 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.pagination import PageNumberPagination
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.filters import OrderingFilter
+from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiExample
+from drf_spectacular.openapi import OpenApiTypes
 
 from .models import Request
 from .serializers import RequestCreateSerializer, RequestListSerializer, RequestDetailSerializer
 from .filters import RequestFilter
-from apps.users.permissions import IsQariya, IsVoluntyor, IsQariyaOrAdmin, IsVoluntoyorOrAdmin
+
 
 def success(data=None, message="OK", code=200):
     return Response({"success": True, "data": data, "message": message}, status=code)
@@ -25,9 +25,20 @@ class RequestPagination(PageNumberPagination):
     max_page_size = 100
 
 
+@extend_schema(tags=["So'rovlar"])
 class RequestListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        summary="So'rovlar ro'yxati",
+        description="Voluntyor: kutilayotgan so'rovlar. Qariya: o'zining so'rovlari.",
+        parameters=[
+            OpenApiParameter("turi", OpenApiTypes.STR, description="dori | shifokor | dokon | suhbat | boshqa"),
+            OpenApiParameter("tuman", OpenApiTypes.STR, description="Tuman nomi"),
+            OpenApiParameter("holati", OpenApiTypes.STR, description="kutilmoqda | qabul_qilindi | bajarildi | bekor"),
+        ],
+        responses={200: RequestListSerializer(many=True)}
+    )
     def get(self, request):
         user = request.user
         qs = Request.objects.select_related('qariya', 'voluntyor').all()
@@ -37,11 +48,9 @@ class RequestListCreateView(APIView):
         elif user.rol == 'qariya':
             qs = qs.filter(qariya=user)
 
-        # Filter
         f = RequestFilter(request.GET, queryset=qs)
         qs = f.qs
 
-        # Search by tuman from query params
         tuman = request.GET.get('tuman')
         if tuman:
             qs = qs.filter(tuman__icontains=tuman)
@@ -55,6 +64,15 @@ class RequestListCreateView(APIView):
         serializer = RequestListSerializer(page, many=True, context={'request': request})
         return paginator.get_paginated_response({"success": True, "data": serializer.data})
 
+    @extend_schema(
+        summary="Yangi so'rov yuborish (faqat Qariya)",
+        request=RequestCreateSerializer,
+        responses={201: RequestDetailSerializer},
+        examples=[OpenApiExample("Misol", value={
+            "turi": "dori", "tavsif": "Qon bosimiga dori kerak",
+            "manzil": "Chilonzor 7-ko'cha 3-uy", "tuman": "Chilonzor"
+        })]
+    )
     def post(self, request):
         if request.user.rol != 'qariya':
             return error("Faqat qariyalar so'rov yubora oladi.", 403)
@@ -69,6 +87,7 @@ class RequestListCreateView(APIView):
         )
 
 
+@extend_schema(tags=["So'rovlar"])
 class RequestDetailView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -78,12 +97,14 @@ class RequestDetailView(APIView):
         except Request.DoesNotExist:
             return None
 
+    @extend_schema(summary="So'rov tafsiloti", responses={200: RequestDetailSerializer})
     def get(self, request, pk):
         sorov = self.get_object(pk)
         if not sorov:
             return error("So'rov topilmadi.", 404)
         return success(RequestDetailSerializer(sorov, context={'request': request}).data)
 
+    @extend_schema(summary="So'rovni o'chirish (Qariya o'ziniki | Admin)")
     def delete(self, request, pk):
         sorov = self.get_object(pk)
         if not sorov:
@@ -96,9 +117,11 @@ class RequestDetailView(APIView):
         return success(message="So'rov o'chirildi.")
 
 
+@extend_schema(tags=["So'rovlar"])
 class AcceptRequestView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(summary="So'rovni qabul qilish (faqat Voluntyor)", responses={200: RequestDetailSerializer})
     def patch(self, request, pk):
         if request.user.rol != 'voluntyor':
             return error("Faqat voluntyorlar so'rovni qabul qila oladi.", 403)
@@ -115,9 +138,11 @@ class AcceptRequestView(APIView):
         )
 
 
+@extend_schema(tags=["So'rovlar"])
 class CompleteRequestView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(summary="Bajarildi deb belgilash (faqat Voluntyor)", responses={200: RequestDetailSerializer})
     def patch(self, request, pk):
         if request.user.rol != 'voluntyor':
             return error("Faqat voluntyorlar bajarildi deb belgilaydi.", 403)
@@ -133,9 +158,11 @@ class CompleteRequestView(APIView):
         )
 
 
+@extend_schema(tags=["So'rovlar"])
 class MyRequestsView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(summary="Mening so'rovlarim", responses={200: RequestListSerializer(many=True)})
     def get(self, request):
         user = request.user
         if user.rol == 'qariya':
@@ -144,14 +171,15 @@ class MyRequestsView(APIView):
             qs = Request.objects.filter(voluntyor=user).select_related('qariya')
         else:
             return error("Bu yo'l faqat qariya va voluntyorlar uchun.", 403)
-
         serializer = RequestListSerializer(qs, many=True, context={'request': request})
         return success(serializer.data)
 
 
+@extend_schema(tags=["So'rovlar"])
 class AcceptedRequestsView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(summary="Qabul qilingan va bajarilgan so'rovlar (Voluntyor)", responses={200: RequestListSerializer(many=True)})
     def get(self, request):
         if request.user.rol != 'voluntyor':
             return error("Faqat voluntyorlar uchun.", 403)
@@ -162,9 +190,11 @@ class AcceptedRequestsView(APIView):
         return success(serializer.data)
 
 
+@extend_schema(tags=["So'rovlar"])
 class CancelRequestView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(summary="So'rovni bekor qilish (Qariya)")
     def patch(self, request, pk):
         try:
             if request.user.rol == 'qariya':

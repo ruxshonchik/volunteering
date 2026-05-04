@@ -34,10 +34,7 @@ def rasm_yuklash(file, folder='profiles'):
             folder=f'/volunteeercare/{folder}/',
             use_unique_file_name=True,
         )
-        # URL ni endpoint bilan birlashtirish
-        endpoint = settings.IMAGEKIT_URL_ENDPOINT.rstrip('/')
-        file_path = result.file_path.lstrip('/')
-        return f"{endpoint}/{file_path}"
+        return result.url
 
     except Exception as e:
         print(f"ImageKit yuklash xatosi: {e}")
