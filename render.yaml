@@ -1,0 +1,39 @@
+services:
+  - type: web
+    name: volunteercare-backend
+    env: python
+    region: frankfurt
+    plan: free
+    rootDir: backend
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn core.wsgi:application --bind 0.0.0.0:$PORT --workers 2"
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com,localhost"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: volunteercare-db
+          property: connectionString
+      - key: SEED_DATA
+        value: "false"
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        value: "https://volunteercare.vercel.app,http://localhost:5173"
+
+databases:
+  - name: volunteercare-db
+    databaseName: volunteercare
+    user: volunteercare_user
+    plan: free
+    region: frankfurt
