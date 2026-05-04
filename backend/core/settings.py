@@ -136,7 +136,12 @@ SIMPLE_JWT = {
 
 # CORS
 CORS_ALLOW_ALL_ORIGINS = DEBUG
-CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', default='http://localhost:5173,http://localhost:3000').split(',')
+if not DEBUG:
+    CORS_ALLOWED_ORIGINS = [
+        o.strip() for o in
+        config('CORS_ALLOWED_ORIGINS', default='https://localhost').split(',')
+        if o.strip().startswith('http')
+    ]
 CORS_ALLOW_CREDENTIALS = True
 
 # Rate limiting
